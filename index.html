@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#120A33">
+<link rel="preload" as="image" href="assets/start/plate.jpg">
+<link rel="preload" as="image" href="assets/background.jpg">
+<title>Shape Fusion — Area of Composite Shapes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="viewport">
+  <div id="stage" aria-live="polite">
+
+    <!-- Learning-section background: scene artwork + the overlay panel the lesson sits on -->
+    <div id="bg" aria-hidden="true">
+      <div class="art"></div>
+      <div class="scrim"></div>
+      <div id="panel"><i class="sheen"></i></div>
+    </div>
+
+    <!-- World: everything the camera moves -->
+    <div id="world">
+      <svg id="board" viewBox="0 0 1280 720" width="1280" height="720"><g id="cam"></g></svg>
+      <div id="anchors"></div>
+    </div>
+
+    <!-- HUD: never moved by the camera -->
+    <div id="hud">
+      <header id="topbar">
+        <!-- Back / Next: one screen back or on (js/main.js). They sit either side of the progress bar. -->
+        <button id="navBack" class="nav-btn back" aria-label="Back to the previous screen" title="Back" disabled>
+          <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Back
+        </button>
+        <div class="progress" role="progressbar" aria-label="Lesson progress" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+        <button id="navNext" class="nav-btn next" aria-label="On to the next screen" title="Next" disabled>
+          Next<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+        <div class="tools">
+          <button id="btnReplay" class="icon-btn" aria-label="Replay narration" title="Replay narration">
+            <svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg>
+          </button>
+          <button id="btnSound" class="icon-btn" aria-label="Sound on" title="Sound on/off">
+            <svg class="on" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>
+            <svg class="off" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zm15.6 3 2.2-2.2-1.4-1.4-2.2 2.2-2.2-2.2-1.4 1.4 2.2 2.2-2.2 2.2 1.4 1.4 2.2-2.2 2.2 2.2 1.4-1.4z"/></svg>
+          </button>
+        </div>
+      </header>
+      <!-- The heading: Swifty (js/swifty.js) drops into the slot, and the line Swifty is saying
+           shows in the pill beside it. Hints and "Not quite" go in the sub-line under the pill. -->
+      <div id="instr" class="empty"><div class="row"><div class="sw-slot"></div><div class="col"><div class="say"><div class="line"></div></div><div class="sub"></div></div></div></div>
+      <div id="narr"></div>
+      <div id="layer"></div>
+      <div id="tray" aria-label="Answer choices"></div>
+      <div id="eq"></div>
+      <div id="strip"></div>
+      <button id="btnNext" class="btn-next" aria-label="Continue">Continue <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <div id="hand" aria-hidden="true">
+        <svg viewBox="0 0 64 80"><g fill="#F2F8FF" stroke="#0B1D44" stroke-width="2.5" stroke-linejoin="round">
+          <path d="M22 6c0-3.3 2.7-6 6-6s6 2.7 6 6v26l3-1.5c2.6-1.2 5.6-.2 6.9 2.3l.4.8 2-1c2.7-1.3 5.9-.2 7.2 2.4l.5 1 1.2-.4c2.8-.9 5.8.6 6.7 3.4.2.6.3 1.3.3 1.9V54c0 12.7-10.3 23-23 23h-4C24.3 77 15 69 12.6 57.5L8.4 43.6c-.9-2.9.7-6 3.6-6.9 2.5-.8 5.2.3 6.5 2.6L22 45V6z"/>
+        </g></svg>
+      </div>
+    </div>
+
+    <!-- Start screen: the approved artwork, rebuilt in layers by tools/make_start_assets.py.
+         main.js adds the glows, shapes and fireflies between the plate and the Play button. -->
+    <section id="start" aria-label="Start screen">
+      <h1 class="sr-only">Area of Composite Shapes</h1>
+      <div id="startScene">
+        <img class="st-plate" src="assets/start/plate.jpg" alt="" draggable="false">
+        <button id="btnPlay" aria-label="Play">
+          <span class="pulse" aria-hidden="true"></span>
+          <span class="bp">
+            <img class="face" src="assets/start/play.png" alt="" draggable="false">
+            <img class="face p" src="assets/start/play-pressed.png" alt="" draggable="false">
+          </span>
+        </button>
+      </div>
+    </section>
+
+    <div id="flash" aria-hidden="true"></div>
+  </div>
+  <div id="rotate"><div><svg viewBox="0 0 48 48"><rect x="10" y="4" width="28" height="40" rx="5" fill="none" stroke="#46DCFF" stroke-width="3"/><path d="M6 30c0 7 5 12 12 12" fill="none" stroke="#FFBE45" stroke-width="3"/></svg><p>Turn your device sideways to play</p></div></div>
+</div>
+
+<script src="js/lib/gsap.min.js"></script>
+<script src="js/vo_lines.js"></script>
+<script src="js/vo_cues.js"></script>
+<script src="js/core.js"></script>
+<script src="js/synth.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/music.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/swifty.js"></script>
+<script src="js/lesson.js"></script>
+<script src="js/confetti.js"></script>
+<script src="js/bg_life.js"></script>
+<script src="js/bg_layout.js"></script>
+<script src="js/bg_scenery.js"></script>
+<script src="js/scenes/warmup.js"></script>
+<script src="js/scenes/lengths.js"></script>
+<script src="js/scenes/areas.js"></script>
+<script src="js/scenes/cut.js"></script>
+<script src="js/start_layout.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
