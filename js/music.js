@@ -215,8 +215,16 @@
       if (T >= now - 0.03) play(e, T); // skip anything already missed
     }
   }
-  /* build the instrument samples in small slices once the music has begun */
+  /* build the instrument samples in small slices, when the page is idle: on the start screen
+     once the effects are built (js/audio.js), so the Play transition and the first scene have
+     nothing to build. Called again by start(); it runs once. */
+  /* Background music on or off. Off: the waltz is never played and its instruments are never
+     built. Set to true to bring the music back. */
+  const MUSIC_ON = false;
+  let warmed = false;
   function prewarm() {
+    if (!MUSIC_ON || warmed || !A.ready) return;
+    warmed = true;
     const q = [];
     EV.forEach((e) => {
       if (e.type === 'cel') { q.push(['cel', e.m]); if (e.mel) q.push(['cel', e.m + 12]); }
@@ -226,19 +234,21 @@
       if (e.type === 'bell') q.push(['bell', e.m]);
     });
     q.push(['owl', 0]);
-    const step = () => {
+    const step = (dl) => {
       const s = performance.now();
-      while (q.length && performance.now() - s < 6) { const [k, m] = q.shift(); sample(k, m); }
-      if (q.length && G.Music.on) setTimeout(step, 40);
+      do { const [k, m] = q.shift(); sample(k, m); }
+      while (q.length && (dl && dl.timeRemaining ? dl.timeRemaining() > 8 : performance.now() - s < 6));
+      if (q.length) G.idle(step);
     };
-    setTimeout(step, 400);
+    G.idle(step);
   }
 
   G.Music = {
     on: false,
     BEAT, LOOP,
+    prewarm, // js/audio.js starts this once the effects are built
     start() {
-      if (this.on || G.fast || !A.ready) return;
+      if (!MUSIC_ON || this.on || G.fast || !A.ready) return;
       this.on = true;
       ctx = A.ctx;
       setup();

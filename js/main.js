@@ -307,6 +307,7 @@
     if (starting) return;
     starting = true;
     if (introTl) { introTl.progress(1).kill(); introTl = null; }   // e.g. ?go before the entrance ends
+    G.holdIdle(2600);   // no sound building in the background while the transition plays
     G.Audio.init();
     G.Audio.sfx('activate');
     G.Music.start();
@@ -365,4 +366,9 @@
   btnPlay.addEventListener('click', play);
   addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !starting && !btnPlay.disabled && start.style.display !== 'none' && document.activeElement === document.body) play(); });
   if (G.auto || G.qs.has('go')) setTimeout(play, 200);
+  /* While the start screen waits for Play: build the sound engine, its effects and the music's
+     instruments, and start fetching the voice clips, in idle time once the start screen's
+     entrance has played, so the Play tap and the first scene have none of it to do. */
+  const prepareAudio = () => setTimeout(() => G.idle(() => { G.Audio.prepare(); G.VO.preload(); }, 2000), 1500);
+  if (document.readyState === 'complete') prepareAudio(); else addEventListener('load', prepareAudio);
 })();

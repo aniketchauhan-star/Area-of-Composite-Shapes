@@ -21,6 +21,17 @@
      after a finished step, so it can be looked at */
   G.T = { SHORT: 280, BEAT: 560, LOOK: 1400 };
 
+  /* run fn when the page is idle (between frames), or soon if there is no idle time; fn gets
+     the idle deadline. For background work that must not hold up an animation. */
+  G.idle = (fn, timeout = 1000) => {
+    // G.holdIdle(ms) keeps this work back while something must run smoothly (the Play transition)
+    const wait = G.idleHeld - performance.now();
+    if (wait > 0) return setTimeout(() => G.idle(fn, timeout), wait);
+    return window.requestIdleCallback ? requestIdleCallback(fn, { timeout }) : setTimeout(() => fn(null), 40);
+  };
+  G.idleHeld = 0;
+  G.holdIdle = (ms) => { G.idleHeld = Math.max(G.idleHeld, performance.now() + ms); };
+
   G.$ = (s, r) => (r || document).querySelector(s);
 
   /* ---------- stage fit (16:9 logical 1280×720) ---------- */

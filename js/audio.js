@@ -42,17 +42,22 @@
     ctx: null, ready: false,
     muted: G.qs.has('mute'),
     LEVEL,
+    /* Build the engine ahead of time (main.js calls this while the start screen is idle).
+       Creating an AudioContext can block the page for hundreds of ms, so it must not happen on
+       the Play tap. Before any tap the context starts suspended; init() on the tap resumes it. */
+    prepare() {
+      if (this.ctx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      // iOS: play through the silent switch, like the voice-over does
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* */ }
+      let ctx;
+      try { ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { ctx = new AC(); }
+      this.attach(ctx);
+      document.addEventListener('visibilitychange', () => this.wake());
+    },
     init() {
-      if (!this.ctx) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        // iOS: play through the silent switch, like the voice-over does
-        try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* */ }
-        let ctx;
-        try { ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { ctx = new AC(); }
-        this.attach(ctx);
-        document.addEventListener('visibilitychange', () => this.wake());
-      }
+      if (!this.ctx) this.prepare();
       this.wake();
     },
     /* run the context only while the page is visible and sound is on */
@@ -103,16 +108,20 @@
       const k = name + v;
       return this.bufs[k] || (this.bufs[k] = this.buffer(this.synth.fx[name](v)));
     },
-    /* build every effect in small slices, so the first tap is never delayed */
+    /* build every effect in small slices, so the first tap is never delayed. Slices run when
+       the page is idle (between frames), one sound per slice at most once a frame is due;
+       then the music's instruments are built the same way (js/music.js). */
     warm() {
       const q = [];
       Object.keys(FX).forEach((n) => { for (let v = 0; v < (FX[n].variants || 1); v++) q.push([n, v]); });
-      const step = () => {
+      const step = (dl) => {
         const t0 = performance.now();
-        while (q.length && performance.now() - t0 < 6) { const [n, v] = q.shift(); this.fxBuf(n, v); }
-        if (q.length) setTimeout(step, 30);
+        do { const [n, v] = q.shift(); this.fxBuf(n, v); }
+        while (q.length && (dl && dl.timeRemaining ? dl.timeRemaining() > 8 : performance.now() - t0 < 6));
+        if (q.length) G.idle(step);
+        else if (G.Music && G.Music.prewarm) G.Music.prewarm();
       };
-      step();
+      if (q.length) G.idle(step);
     },
     /* Play an effect. o: { at (s from now), vol, rate, pan, dur (lesson seconds:
        fades the sound out when a stroke ends early) } */

@@ -91,8 +91,8 @@
   const body = H('div', { class: 'sw-body' }, root);
   const sprite = H('div', { class: 'sw-sprite' }, body);
   const bubble = H('div', { id: 'swBubble' });
-  bubble.insertAdjacentHTML('beforeend', '<svg class="tail" viewBox="0 0 40 36" aria-hidden="true">'
-    + '<path class="f" d="M5 0 H35 C29 14 19 25 2 34 C8 24 9 12 5 0 Z"/><path class="s" d="M35 3 C29 14 19 25 2 34 C8 24 9 12 5 3"/></svg>');
+  bubble.insertAdjacentHTML('beforeend', '<svg class="tail" viewBox="0 -3 40 39" aria-hidden="true">'
+    + '<path class="f" d="M5 -3 H35 V0 C29 14 19 25 2 34 C8 24 9 12 5 0 Z"/><path class="s" d="M35 3 C29 14 19 25 2 34 C8 24 9 12 5 3"/></svg>');
   const txt = H('div', { class: 'txt' }, bubble);
   hud.insertBefore(root, handEl);
   hud.insertBefore(bubble, handEl);
