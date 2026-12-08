@@ -131,6 +131,9 @@ button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
 @keyframes haloPulse { 0%,100% { transform: scale(.8); opacity: .55 } 50% { transform: scale(1.25); opacity: 1 } }
 .laser { stroke: #E9FDFF; stroke-width: 3; stroke-linecap: round; fill: none; filter: url(#laserGlow); }
 .tap-target { cursor: pointer; }
+/* pieces that pulse when tapped (two-ways screen): a pointer, and the rim shows on keyboard focus */
+.part.tappable { cursor: pointer; outline: none; }
+.part.tappable:focus-visible .part-stroke { opacity: 1 !important; }
 .drag-target { cursor: grab; }
 .drag-target:active { cursor: grabbing; }
 
@@ -181,7 +184,10 @@ button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
 #instr .say::before, #instr .say::after { content: ''; position: absolute; top: 50%; transform: translateY(-50%);
   clip-path: polygon(0 50%, 100% 0, 100% 100%); pointer-events: none; }
 #instr .say::before { left: -13px; width: 13px; height: 19px; background-color: var(--rim); transition: background-color .35s ease; }
-#instr .say::after { left: calc(-13px + 2.5px * 1.75); width: calc(13px + 2.5px * 1.25); height: calc(19px + 2.5px * 1.736); background: #122E5D; }
+/* the tail's fill is the pill's own gradient, sized to the pill's 46 px padding box and centred
+   on it like the tail is, so where the tail cuts into the pill there is no seam */
+#instr .say::after { left: calc(-13px + 2.5px * 1.75); width: calc(13px + 2.5px * 1.25); height: calc(19px + 2.5px * 1.736);
+  background: linear-gradient(180deg, #16376A 0%, #0E2550 100%) center / 100% 46px no-repeat; }
 #instr:not(.has-swifty) .say::before, #instr:not(.has-swifty) .say::after { display: none; }
 #instr .line { font: 600 28px/1.25 var(--fTitle); color: var(--text); letter-spacing: .005em; white-space: nowrap; min-height: 35px; }
 #instr .line.long { font-size: 24px; line-height: 35px; }
@@ -189,9 +195,6 @@ button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
 #instr .line em { font-style: normal; color: var(--gold); }
 #instr .line .w.bad { color: #FF8593; }
 #instr .sub { display: none; }
-/* no line yet (a lesson started mid-way): no empty box. Once a line has shown, js/ui.js fades
-   the box with inline styles, which win over this. */
-#instr.empty .say { visibility: hidden; opacity: 0; }
 
 #narr { position: absolute; left: 0; right: 0; top: 300px; text-align: center; font: 600 46px/1.25 var(--fTitle); color: var(--text); pointer-events: none; text-shadow: 0 4px 30px rgba(0,0,0,.5); }
 #narr .w { display: inline-block; white-space: pre; }
@@ -367,7 +370,9 @@ button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
   pointer-events: none; visibility: hidden; }
 #swBubble .txt { position: relative; }
 #swBubble .w { display: inline-block; white-space: pre; }
-#swBubble .tail { position: absolute; left: 22px; top: 100%; width: 40px; height: 36px; overflow: visible; }
+/* the tail starts 3 px up inside the bubble (viewBox from y -3) so its fill also covers the
+   bubble's 1 px inner rim, leaving no line across the tail's mouth */
+#swBubble .tail { position: absolute; left: 22px; top: calc(100% - 3px); width: 40px; height: 39px; overflow: visible; }
 #swBubble .tail .f { fill: #0E2550; }
 #swBubble .tail .s { fill: none; stroke: var(--cyanB); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
 

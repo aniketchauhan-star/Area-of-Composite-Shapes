@@ -20,13 +20,24 @@
      One thing at a time, each as the voice speaks of it: the shapes are drawn one by one; the
      drop zones and the cards come in on the words that name them; in the summary one shape is
      lit at a time and each of its marks is drawn on its word ("Base", "height", "radius"...). */
-  const COLS = [160, 400, 640, 880, 1120], BASE = 308;
+  /* One grid for the whole activity: five equal columns 240 px apart, centred on the stage. Each
+     column is one stack, all centred on its column: the shape, its name box, its formula box,
+     and the cards. Rows (stage px, tops): the shapes sit centred in a 140 px cell whose foot is
+     BASE; under it a 52 px band keeps the summary's labels ("base", "length") clear of the boxes;
+     then each row of boxes or cards follows the one above it with the same 24 px gap. Every box
+     and card is BOX_W wide and BOX_H high, so the gap between neighbours is 240 - 216 = 24 px. */
+  const COLS = [160, 400, 640, 880, 1120];
+  const CELL = 140, BASE = 380, GAP = 24, BOX_W = 216, BOX_H = 58;
+  const ROW_NAME = BASE + 52;                     // the name boxes
+  const ROW_FORMULA = ROW_NAME + BOX_H + GAP;     // the formula boxes; the name cards wait here first
+  const ROW_TRAY = ROW_FORMULA + BOX_H + GAP;     // the formula cards wait here
+  const MID = BASE - CELL / 2;                    // every shape's centre line
   const SHAPES = [
-    { id: 'par', name: 'Parallelogram', formula: 'base × height', vo: 'sumPar', d: (f) => f.poly([[-82, 0], [48, 0], [82, 130], [-48, 130]]) },
-    { id: 'cir', name: 'Circle', formula: 'π × radius²', vo: 'sumCircle', d: (f) => f.circle(0, 68, 68) },
-    { id: 'tri', name: 'Triangle', formula: '½ × base × height', vo: 'sumTri', d: (f) => f.poly([[-80, 0], [80, 0], [0, 140]]) },
-    { id: 'sq', name: 'Square', formula: 'side × side', vo: 'sumSquare', d: (f) => f.rect(-70, 0, 140, 140) },
-    { id: 'rec', name: 'Rectangle', formula: 'length × breadth', vo: 'sumRect', d: (f) => f.rect(-95, 0, 190, 115) },
+    { id: 'par', h: 130, name: 'Parallelogram', formula: 'base × height', vo: 'sumPar', d: (f) => f.poly([[-82, 0], [48, 0], [82, 130], [-48, 130]]) },
+    { id: 'cir', h: 136, name: 'Circle', formula: 'π × radius²', vo: 'sumCircle', d: (f) => f.circle(0, 68, 68) },
+    { id: 'tri', h: 140, name: 'Triangle', formula: '½ × base × height', vo: 'sumTri', d: (f) => f.poly([[-80, 0], [80, 0], [0, 140]]) },
+    { id: 'sq', h: 140, name: 'Square', formula: 'side × side', vo: 'sumSquare', d: (f) => f.rect(-70, 0, 140, 140) },
+    { id: 'rec', h: 115, name: 'Rectangle', formula: 'length × breadth', vo: 'sumRect', d: (f) => f.rect(-95, 0, 190, 115) },
   ];
   const NAME_ORDER = ['sq', 'tri', 'rec', 'cir', 'par'];
   const FORMULA_ORDER = ['sq', 'cir', 'par', 'rec', 'tri'];
@@ -73,7 +84,8 @@
     id: 'warmup', title: 'Shapes and areas',
     async run(c) {
       const figs = SHAPES.map((s, i) => {
-        const f = new G.Fig(c.board, { u: 1, ox: COLS[i], oy: BASE });
+        // centred in its cell, so all five share one centre line (a shorter shape is not left low)
+        const f = new G.Fig(c.board, { u: 1, ox: COLS[i], oy: BASE - (CELL - s.h) / 2 });
         const p = f.part(s.id, s.d(f), 'blue');
         p.own = 'blue';
         f.outline(s.d(f));
@@ -86,7 +98,7 @@
       const drawAll = async () => {
         for (const w of figs) {
           G.Audio.sfx('draw', { dur: 0.65 });
-          G.goFrom(w.f.g, { scale: 0.92, svgOrigin: `${COLS[w.i]} ${BASE - 70}` }, { scale: 1, duration: 0.6, ease: 'power3.out' });
+          G.goFrom(w.f.g, { scale: 0.92, svgOrigin: `${COLS[w.i]} ${MID}` }, { scale: 1, duration: 0.6, ease: 'power3.out' });
           await B.draw(w.f.outlineEl, 0.5);
           loose(B.pour(w.p, 0.4));
           await c.wait(120);
@@ -103,7 +115,7 @@
         const el = H('div', { class: 'zone', style: `left:${x}px;top:${y}px;width:${w}px;height:${h}px`, 'aria-label': 'Drop zone under ' + SHAPES[i].name }, UI.layer);
         return { el, x, y, w, h, accept };
       };
-      const nameZones = SHAPES.map((s, i) => zone(i, 360, 200, 58, s.id));
+      const nameZones = SHAPES.map((s, i) => zone(i, ROW_NAME, BOX_W, BOX_H, s.id));
       gsap.set(nameZones.map((z) => z.el), { opacity: 0 });
       await UI.say('eachName', 'top', { at: [['name', () => G.go(nameZones.map((z) => z.el), { opacity: 1, duration: 0.4, stagger: 0.12, ease: 'power2.out' })]] });
       await c.wait(G.T.SHORT);
@@ -112,14 +124,14 @@
       const glowShape = (id) => {
         const w = fig(id);
         G.go(w.p.stroke, { opacity: 1, duration: 0.25, yoyo: true, repeat: 1 });
-        G.goFrom(w.f.g, { scale: 1 }, { scale: 1.05, duration: 0.2, yoyo: true, repeat: 1, svgOrigin: `${COLS[w.i]} ${BASE - 70}` });
+        G.goFrom(w.f.g, { scale: 1 }, { scale: 1.05, duration: 0.2, yoyo: true, repeat: 1, svgOrigin: `${COLS[w.i]} ${MID}` });
       };
       let m1 = null;
       const makeNames = () => {
         if (m1) return;
         m1 = UI.dragMatch({
           cards: NAME_ORDER.map((id) => ({ id, label: byId(id).name })),
-          zones: nameZones, cardW: 200, cardY: 622, cardXs: COLS, cls: 'name',
+          zones: nameZones, cardW: BOX_W, cardY: ROW_FORMULA + BOX_H / 2, cardXs: COLS, cls: 'name',
           onMatch: (z) => glowShape(z.accept),
         });
       };
@@ -132,14 +144,14 @@
       /* the names settle as captions. Activity 2: "Drag each area formula to its shape": the
          formula cards come up on "formula", their zones open on "shape" */
       m1.cards.forEach((k) => k.el.classList.add('caption'));
-      const fZones = SHAPES.map((s, i) => zone(i, 426, 226, 58, s.id));
+      const fZones = SHAPES.map((s, i) => zone(i, ROW_FORMULA, BOX_W, BOX_H, s.id));
       gsap.set(fZones.map((z) => z.el), { opacity: 0 });
       let m2 = null;
       const makeFormulas = () => {
         if (m2) return;
         m2 = UI.dragMatch({
           cards: FORMULA_ORDER.map((id) => ({ id, label: byId(id).formula, html: `<span class="lbl">Area =</span><span>${byId(id).formula}</span>` })),
-          zones: fZones, cardW: 226, cardY: 622, cardXs: COLS, cls: 'formula',
+          zones: fZones, cardW: BOX_W, cardY: ROW_TRAY + BOX_H / 2, cardXs: COLS, cls: 'formula',
           onMatch: (z) => glowShape(z.accept),
         });
       };

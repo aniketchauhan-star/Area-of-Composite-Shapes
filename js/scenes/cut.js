@@ -269,6 +269,46 @@
       ], [[9, 0], [9, 6]]);
       L.dimH('t6', 9, 15, 12, -22, '6 cm'); L.dimV('l6', 0, 6, 0, -28, '6 cm'); L.dimH('b15', 0, 15, 0, 26, '15 cm');
       R.dimV('l6', 0, 6, 0, -28, '6 cm'); R.dimH('b9', 0, 9, 0, 26, '9 cm'); R.dimH('b6', 9, 15, 0, 26, '6 cm'); R.dimV('r12', 0, 12, 15, 28, '12 cm', { ext2: 9 });
+
+      /* Tap any piece, at any time: it swells a little from its own centre, its rim glows, and it
+         springs back to exactly where it was. With it, the side lengths that give its area light
+         gold, so the piece is seen with its own length and width (area = length × width). While a
+         piece's question is open, its lengths stay lit (held) until it is answered. */
+      const SIDES = { sq: [L.dims.t6], rc: [L.dims.b15, L.dims.l6], r1: [R.dims.b9, R.dims.l6], r2: [R.dims.b6, R.dims.r12] };
+      const held = new Set();
+      const litSides = (p, on) => SIDES[p.id].forEach((d) => B.lit(d, on || held.has(d)));
+      const holdSides = (p, on) => { SIDES[p.id].forEach((d) => (on ? held.add(d) : held.delete(d))); litSides(p, on); };
+      const tl = new Map();     // piece -> its running pulse
+      const NAMES = { sq: 'Square, 6 cm by 6 cm', rc: 'Rectangle, 15 cm by 6 cm', r1: 'Rectangle 1, 9 cm by 6 cm', r2: 'Rectangle 2, 6 cm by 12 cm' };
+      const restack = (f) => { if (![...tl.keys()].some((q) => f.parts[q.id] === q)) Object.values(f.parts).forEach((q) => f.gParts.appendChild(q.g)); };
+      const pulseShape = (f, p) => {
+        if (tl.has(p)) tl.get(p).kill();
+        f.gParts.appendChild(p.g);                // on top while it swells, so no neighbour cuts it
+        p.halo.setAttribute('stroke', G.INK[p.color].ink);
+        litSides(p, true);
+        const t = gsap.timeline({ onComplete: () => {
+          gsap.set(p.g, { clearProps: 'transform' }); // exactly back where it started
+          tl.delete(p); restack(f);                   // and back in its own layer
+          litSides(p, false);
+        } });
+        t.set(p.g, { scale: 1, svgOrigin: p.c })
+          .fromTo(p.halo, { opacity: 0 }, { opacity: 1, duration: 0.15, ease: 'power2.out' }, 0)
+          .to(p.halo, { opacity: 0, duration: 0.45, ease: 'power2.in' }, 0.55);
+        if (!G.reduced) t.to(p.g, { scale: 1.06, duration: 0.16, ease: 'power2.out' }, 0)
+          .to(p.g, { scale: 1, duration: 0.5, ease: 'elastic.out(1, 0.55)' }, 0.16);
+        t.to({}, { duration: 0.4 }, 0.6);            // the lengths stay lit a moment after
+        tl.set(p, t);
+      };
+      [L, R].forEach((f) => Object.values(f.parts).forEach((p) => {
+        const bb = p.fill.getBBox();
+        p.c = `${bb.x + bb.width / 2} ${bb.y + bb.height / 2}`;
+        p.halo = S('path', { d: p.d, fill: 'none', 'stroke-width': 5, 'stroke-linejoin': 'round', filter: 'url(#glow)', opacity: 0, 'pointer-events': 'none' }, p.g);
+        p.g.classList.add('tappable');
+        p.g.setAttribute('role', 'button'); p.g.setAttribute('tabindex', '0'); p.g.setAttribute('aria-label', NAMES[p.id]);
+        p.g.addEventListener('click', () => pulseShape(f, p));
+        p.g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); p.g.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
+      }));
+      G.Flow.onEnd(() => tl.forEach((t) => t.kill()));
       const tL = H('div', { class: 'ws-title on', style: 'left:60px' }, UI.layer, 'Cut across');
       const tR = H('div', { class: 'ws-title', style: 'left:700px' }, UI.layer, 'Cut down');
       const div = H('div', { class: 'ws-div passive' }, UI.layer);
@@ -317,6 +357,7 @@
           const p = await tapped;
           waiting = false;
           parts.forEach((q) => q.g.classList.remove('tap-target'));
+          holdSides(p, true);   // its length and width stay gold while its area is asked
           await Promise.all([B.focus(f, [p.id], 0.25), B.tint(p, p.own, 0.4)]);
           const q = QS[p.id];
           await UI.say(q.vo, 'top', { at: [[q.word, () => glowPart(p)]] });
@@ -328,7 +369,8 @@
           await c.wait(G.T.SHORT);
           await dd.activate();
           const calc = H('div', { class: 'small-row-lbl', style: `left:${x0 + 312}px;top:${y + 12}px;color:#A9C4E4;font-family:Inter,sans-serif;font-weight:600` }, UI.layer, '= ' + q.calc);
-          G.goFrom(calc, { opacity: 0, x: -8 }, { opacity: 1, x: 0, duration: 0.3 });
+          await G.fromTo(calc, { opacity: 0, x: -8 }, { opacity: 1, x: 0, duration: 0.3 });
+          holdSides(p, false);  // the working "= l × w" is written; the lengths rest again
           done.push(p);
           await B.unfocus(f);
           await c.wait(G.T.SHORT);
